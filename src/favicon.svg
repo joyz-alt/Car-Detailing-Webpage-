@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
-<title id="title">Épure Auto — EA</title>
-<rect width="128" height="128" rx="18" fill="#0b0d10"/>
-<rect x="3" y="3" width="122" height="122" rx="15" fill="none" stroke="#b89a6a" stroke-width="2"/>
-<path d="M12 42 C28 39 38 20 58 18 C76 16 88 34 116 34 C98 40 83 34 70 32 C53 29 42 38 28 41 Z" fill="none" stroke="#f5f5f5" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M12 47 C35 54 52 45 68 42 C86 39 98 45 116 40" fill="none" stroke="#b89a6a" stroke-width="3.2" stroke-linecap="round"/>
-<text x="64" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="57" font-weight="800" letter-spacing="-3" fill="#f5f5f5">E<tspan fill="#b89a6a">A</tspan></text>
+<title id="title">Épure Auto</title>
+<rect width="128" height="128" fill="#0b0d10"/>
+<circle cx="64" cy="64" r="61" fill="none" stroke="#b89a6a" stroke-width="3"/>
+<path d="M12 37 C30 34 40 14 60 14 C79 14 91 31 116 29 C97 36 83 30 69 28 C53 25 41 34 27 37 Z" fill="none" stroke="#f5f5f5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 43 C35 51 52 42 68 39 C86 36 98 42 116 37" fill="none" stroke="#b89a6a" stroke-width="3.5" stroke-linecap="round"/>
+<text x="64" y="108" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="63" font-weight="800" letter-spacing="-3" fill="#f5f5f5">E<tspan fill="#b89a6a">A</tspan></text>
 </svg>
