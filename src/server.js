@@ -21,8 +21,8 @@ const MAX_PHOTOS = 5;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const ACTIVE_STATUSES = ['pending', 'confirmed'];
 const SERVICES = {
-  Essentielle: { amount: 79, durationMinutes: 120, durationLabel: '2h30 (marge comprise)' },
-  Premium: { amount: 129, durationMinutes: 210, durationLabel: '4h30 (marge comprise)' }
+  Essentielle: { amount: 80, durationMinutes: 120, durationLabel: '2h30 (marge comprise)' },
+  Premium: { amount: 120, durationMinutes: 210, durationLabel: '4h30 (marge comprise)' }
 };
 const SLOT_RULES = {
   Essentielle: ['08:00', '09:00', '10:00', '13:00', '14:00', '15:00'],
