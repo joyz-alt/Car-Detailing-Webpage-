@@ -4,8 +4,8 @@ let current = 1;
 let slots = [];
 
 const serviceData = {
-  Essentielle: { amount: 79, duration: '2h30 (marge comprise)' },
-  Premium: { amount: 129, duration: '4h30 (marge comprise)' }
+  Essentielle: { amount: 80, duration: '2h30 (marge comprise)' },
+  Premium: { amount: 120, duration: '4h30 (marge comprise)' }
 };
 
 function todayISO() {
