@@ -452,6 +452,15 @@ app.get(Object.keys(PORTFOLIO_PHOTOS), (req, res, next) => {
 
 // Explicit allow-list: do not accidentally publish server.js, environment files, or data.
 const PUBLIC_FILES = new Set(['/', '/index.html', '/styles.css', '/seo-pages.css', '/app.js', '/admin.html', '/admin.js', '/success.html', '/reservation-annulee.html', '/mentions-legales.html', '/politique-confidentialite.html', '/cgv.html', '/formulaire-retractation.html', '/nettoyage-interieur-voiture-angouleme', '/nettoyage-interieur-voiture-angouleme.html', '/nettoyage-voiture-domicile-angouleme', '/nettoyage-voiture-domicile-angouleme.html', '/nettoyage-auto-professionnels', '/nettoyage-auto-professionnels.html', '/favicon.svg', '/favicon.png', '/images/nathan-before-after.webp', '/epure-auto-logo.svg', '/sitemap.xml', '/robots.txt']);
+const SEO_PAGE_FILES = {
+  '/nettoyage-interieur-voiture-angouleme': 'nettoyage-interieur-voiture-angouleme.html',
+  '/nettoyage-voiture-domicile-angouleme': 'nettoyage-voiture-domicile-angouleme.html',
+  '/nettoyage-auto-professionnels': 'nettoyage-auto-professionnels.html'
+};
+app.get(Object.keys(SEO_PAGE_FILES), (req, res, next) => {
+  res.sendFile(path.join(__dirname, SEO_PAGE_FILES[req.path]), e => { if (e) next(e); });
+});
+
 app.get([...PUBLIC_FILES], (req, res, next) => {
   const file = req.path === '/' ? 'index.html' : req.path.slice(1);
   res.sendFile(path.join(__dirname, file), e => { if (e) next(e); });
