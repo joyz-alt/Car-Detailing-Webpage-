@@ -986,7 +986,7 @@ app.post('/api/admin/bookings/:id/confirm', adminGuard, asyncHandler(async (req,
     booking = await getBooking(client, req.params.id, true);
     if (!booking) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Réservation introuvable.' }); }
     if (booking.status !== 'pending') { await client.query('ROLLBACK'); return res.status(409).json({ error: 'Seule une demande en attente peut être confirmée.' }); }
-    if (!booking.email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(booking.email)) {
+    if (!booking.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(booking.email)) {
       await client.query('ROLLBACK');
       return res.status(400).json({ error: 'Aucune adresse e-mail client valide n’est enregistrée.' });
     }
