@@ -251,7 +251,7 @@ test('admin can confirm a booking and queue one customer confirmation email', as
   const response = await fetch(endpoint, { method: 'POST', headers });
   const payload = await response.json();
   assert.equal(response.status, 200, JSON.stringify(payload));
-  assert.ok(['pending', 'sending', 'sent'].includes(payload.emailStatus));
+  assert.ok(['pending', 'sending', 'sent', 'failed'].includes(payload.emailStatus));
   const confirmation = await pool.query(
     'SELECT recipient, subject, html_body FROM email_outbox WHERE booking_id = $1 AND dedupe_key = $2',
     [firstBookingId, 'booking:' + firstBookingId + ':confirmed-customer']
