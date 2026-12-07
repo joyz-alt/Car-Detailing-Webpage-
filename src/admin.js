@@ -134,6 +134,10 @@ function renderBookingDetails(r) {
     ? '<div class="payment-receipt"><strong>Règlement enregistré : ' + escapeHtml(r.amount) + ' €</strong><br>Mode : ' +
       escapeHtml(r.paymentMethod === 'card' ? 'Carte bancaire' : r.paymentMethod === 'cash' ? 'Espèces' : 'Non renseigné') +
       (paymentItems.length ? '<ul>' + paymentItems.map(item => '<li>' + escapeHtml(item.name) + ' : ' + escapeHtml(item.amount) + ' €</li>').join('') + '</ul>' : '') + '</div>' : '';
+  const confirmationControl = r.status === 'pending'
+    ? (r.confirmationSentAt
+      ? '<div class="payment-receipt"><strong>Rendez-vous confirmé</strong><br><small>E-mail de confirmation envoyé le ' + escapeHtml(new Date(r.confirmationSentAt).toLocaleString('fr-FR')) + '.</small></div>'
+      : '<div class="payment-config"><h4>Confirmer le rendez-vous</h4><small class="empty">Le client recevra un e-mail avec la date, l’heure, l’adresse, la formule et le tarif prévu. Cette action ne marque pas le paiement comme reçu.</small><button class="btn btn-primary btn-small" data-action="confirm-booking" data-id="' + escapeHtml(r.id) + '">Confirmer le rendez-vous et envoyer l’e-mail</button></div>') : '';
   const paymentForm = r.status === 'pending'
     ? '<div class="payment-config"><h4>Enregistrer le paiement après la prestation</h4>' +
       '<label>Formule finale' + serviceOptions(r.service) + '</label>' +
@@ -150,7 +154,7 @@ function renderBookingDetails(r) {
     '<p><strong>État :</strong> ' + escapeHtml(r.condition || 'Non renseigné') + '</p>' +
     '<p><strong>Précisions :</strong> ' + escapeHtml(r.note || 'Aucune') + '</p>' +
     (photos ? '<div class="admin-photo-grid">' + photos + '</div>' : ((r.photos || []).length ? '<p class="empty">Photos enregistrées, stockage actuellement indisponible.</p>' : '')) +
-    receipt + paymentForm + '</div><div class="booking-detail-edit">' + renderEditForm(r) + '</div></div>';
+    receipt + confirmationControl + paymentForm + '</div><div class="booking-detail-edit">' + renderEditForm(r) + '</div></div>';
 }
 function renderBookings(rows) {
   ALL_BOOKINGS = rows;
@@ -404,6 +408,15 @@ $('#bookings').addEventListener('click', async event => {
   }
   if (action === 'delete-booking') await deleteBooking(id);
   if (action === 'payment') await sendPayment(id, button);
+  if (action === 'confirm-booking') {
+    if (!await showConfirm('Confirmer ce rendez-vous et envoyer immédiatement un e-mail au client ? Le paiement restera en attente jusqu’à la fin de la prestation.')) return;
+    button.disabled = true;
+    try {
+      const result = await api('/api/admin/bookings/' + encodeURIComponent(id) + '/confirm', { method: 'POST' });
+      await render();
+      showToast(result.emailStatus === 'sent' ? 'Rendez-vous confirmé. E-mail envoyé au client.' : 'Rendez-vous confirmé. E-mail placé dans la file d’envoi.');
+    } catch (e) { button.disabled = false; showToast(e.message, 'error'); }
+  }
   if (action === 'decline') {
     if (!await showConfirm('Refuser cette demande ?')) return;
     try { await api('/api/admin/bookings/' + encodeURIComponent(id) + '/decline', { method: 'POST' }); await render(); }
