@@ -60,7 +60,8 @@ function escapeHtml(value) {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[c]);
 }
-function labelStatus(s) {
+function labelStatus(s, confirmationSentAt) {
+  if (s === 'pending' && confirmationSentAt) return 'Confirmé · à payer';
   return { pending: 'En attente', confirmed: 'Payé', declined: 'Refusé' }[s] || s;
 }
 function initAdminDatePickers(root = document) {
@@ -186,7 +187,7 @@ function applyBookingFilters() {
     '<td><strong>' + escapeHtml(formatBookingDate(r.date)) + '</strong><br>' + escapeHtml(r.time) + '</td>' +
     '<td><strong>' + escapeHtml(r.firstName) + ' ' + escapeHtml(r.lastName) + '</strong><br><span class="table-subtext">' + escapeHtml(r.phone) + '</span></td>' +
     '<td>' + escapeHtml(r.service) + '</td><td><strong>' + escapeHtml(r.amount) + ' €</strong></td>' +
-    '<td><span class="status status-' + escapeHtml(r.status) + '">' + escapeHtml(labelStatus(r.status)) + '</span></td>' +
+    '<td><span class="status status-' + escapeHtml(r.status) + '">' + escapeHtml(labelStatus(r.status, r.confirmationSentAt)) + '</span></td>' +
     '<td><div class="table-actions"><button class="btn btn-secondary btn-small" data-action="toggle-details" data-id="' + escapeHtml(r.id) + '">Détails / modifier</button>' +
     '<button class="btn btn-danger btn-small" data-action="delete-booking" data-id="' + escapeHtml(r.id) + '">Supprimer</button></div></td></tr>' +
     '<tr class="booking-detail-row" id="details-' + escapeHtml(r.id) + '" hidden><td colspan="6">' + renderBookingDetails(r) + '</td></tr>'
