@@ -245,6 +245,26 @@ test('admin can create a manual booking outside the service radius with optional
   assert.equal(Number(stored.rows[0].amount_eur), 80); assert.equal(stored.rows[0].status, 'pending');
 });
 
+test('admin can confirm a booking and queue one customer confirmation email', async () => {
+  const endpoint = baseUrl + '/api/admin/bookings/' + encodeURIComponent(firstBookingId) + '/confirm';
+  const headers = { 'x-admin-key': adminKey };
+  const response = await fetch(endpoint, { method: 'POST', headers });
+  const payload = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(payload));
+  assert.ok(['pending', 'sending', 'sent'].includes(payload.emailStatus));
+  const confirmation = await pool.query(
+    'SELECT recipient, subject, html_body FROM email_outbox WHERE booking_id = $1 AND dedupe_key = $2',
+    [firstBookingId, 'booking:' + firstBookingId + ':confirmed-customer']
+  );
+  assert.equal(confirmation.rowCount, 1);
+  assert.equal(confirmation.rows[0].recipient, 'client@example.test');
+  assert.match(confirmation.rows[0].subject, /rendez-vous est confirmé/i);
+  assert.match(confirmation.rows[0].html_body, /RENDEZ-VOUS CONFIRMÉ/);
+  assert.match(confirmation.rows[0].html_body, /80 €/);
+  const duplicate = await fetch(endpoint, { method: 'POST', headers });
+  assert.equal(duplicate.status, 409);
+});
+
 test('manual payment requires customer agreement and records itemized receipt details', async () => {
   const endpoint = baseUrl + '/api/admin/bookings/' + encodeURIComponent(firstBookingId) + '/payment';
   const headers = { 'x-admin-key': adminKey, 'content-type': 'application/json' };
