@@ -295,6 +295,7 @@ async function ensureEmailOutboxSchema() {
   await pool.query("ALTER TABLE bookings ADD CONSTRAINT bookings_service_check CHECK (service IN ('Essentiel', 'Intégral', 'Entretien', 'Nettoyage complet', 'Rénovation intérieure', 'Essentielle', 'Premium'))");
   await pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_items JSONB NOT NULL DEFAULT '[]'::jsonb");
   await pool.query('ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_method TEXT');
+  await pool.query('ALTER TABLE bookings ADD COLUMN IF NOT EXISTS confirmation_sent_at TIMESTAMPTZ');
   await pool.query('ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_agreed_at TIMESTAMPTZ');
   await pool.query('ALTER TABLE bookings ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ');
   await pool.query('ALTER TABLE bookings ADD COLUMN IF NOT EXISTS terms_version TEXT');
@@ -385,7 +386,7 @@ const BOOKING_SELECT =
   'b.phone, b.email, b.address, b.water, b.electricity, b.vehicle_condition AS condition, b.note, ' +
   'b.amount_eur AS amount, b.duration_minutes AS "durationMinutes", b.duration_label AS duration, b.status, ' +
   'b.payment_items AS "paymentItems", b.payment_method AS "paymentMethod", b.payment_agreed_at AS "paymentAgreedAt", ' +
-  'b.paid_at AS "paidAt" FROM bookings b ';
+  'b.paid_at AS "paidAt", b.confirmation_sent_at AS "confirmationSentAt" FROM bookings b ';
 
 async function getBooking(client, id, lock) {
   const result = await client.query(BOOKING_SELECT + 'WHERE b.id = $1' + (lock ? ' FOR UPDATE' : ''), [id]);
@@ -974,6 +975,49 @@ app.delete('/api/admin/bookings/:id', adminGuard, asyncHandler(async (req, res) 
   // Database rows cascade; remove the corresponding private R2 objects as well.
   await deleteObjects(photos);
   res.json({ ok: true, deleted: true });
+}));
+
+
+app.post('/api/admin/bookings/:id/confirm', adminGuard, asyncHandler(async (req, res) => {
+  const client = await pool.connect();
+  let booking;
+  try {
+    await client.query('BEGIN');
+    booking = await getBooking(client, req.params.id, true);
+    if (!booking) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Réservation introuvable.' }); }
+    if (booking.status !== 'pending') { await client.query('ROLLBACK'); return res.status(409).json({ error: 'Seule une demande en attente peut être confirmée.' }); }
+    if (!booking.email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(booking.email)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Aucune adresse e-mail client valide n’est enregistrée.' });
+    }
+    if (booking.confirmationSentAt) { await client.query('ROLLBACK'); return res.status(409).json({ error: 'L’e-mail de confirmation a déjà été envoyé.' }); }
+    const dateLabel = new Date(booking.date + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+    const emailHtml =
+      '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+      '<body style="margin:0;padding:24px 12px;background:#f3f4f5;font-family:Arial,Helvetica,sans-serif;color:#202329;">' +
+      '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;">' +
+      '<tr><td style="background:#101317;padding:28px;text-align:center;"><div style="font-size:23px;font-weight:bold;letter-spacing:3px;color:#fff;">ÉPURE AUTO<span style="color:#c6a779;">.</span></div><div style="margin-top:8px;font-size:11px;letter-spacing:2px;color:#c6a779;">LE SOIN DU DÉTAIL</div></td></tr>' +
+      '<tr><td style="padding:32px;"><div style="font-size:11px;font-weight:bold;letter-spacing:1.5px;color:#a17d4d;">RENDEZ-VOUS CONFIRMÉ</div><h1 style="margin:12px 0 18px;font-size:25px;color:#202329;">Bonne nouvelle, ' + escapeHtml(booking.firstName) + ' !</h1>' +
+      '<p style="font-size:15px;line-height:1.7;color:#4d535b;">Votre rendez-vous avec Épure Auto est confirmé. Merci pour votre confiance !</p>' +
+      '<div style="margin:24px 0;padding:20px;border:1px solid #e8e5df;border-radius:8px;background:#faf9f7;"><div style="margin-bottom:14px;font-size:11px;font-weight:bold;letter-spacing:1.4px;color:#a17d4d;">VOTRE RENDEZ-VOUS</div>' +
+      '<p style="font-size:14px;line-height:1.8;color:#4d535b;"><strong>Date</strong><br>' + escapeHtml(dateLabel) +
+      '<br><strong>Horaire</strong><br>' + escapeHtml(booking.time) +
+      '<br><strong>Formule</strong><br>' + escapeHtml(booking.service) +
+      '<br><strong>Tarif prévu</strong><br>' + escapeHtml(booking.amount) + ' €' +
+      '<br><strong>Adresse de l’intervention</strong><br>' + escapeHtml(booking.address || 'Adresse à convenir') +
+      '<br><strong>Véhicule</strong><br>' + escapeHtml(booking.vehicle || 'Non renseigné') + '</p></div>' +
+      '<div style="margin:24px 0;padding:16px 18px;border-left:3px solid #c6a779;background:#f8f6f2;"><p style="margin:0;font-size:14px;line-height:1.7;color:#4d535b;"><strong>Informations pratiques</strong><br>Merci de prévoir un emplacement accessible pour votre véhicule. Si un accès à l’eau ou à l’électricité est nécessaire, nous conviendrons ensemble des modalités avant l’intervention. Le règlement s’effectue après la prestation.</p></div>' +
+      '<p style="font-size:14px;line-height:1.7;color:#4d535b;">Une question ou un empêchement ? Répondez à cet e-mail ou contactez-nous au <a href="tel:+330627721540" style="color:#202329;font-weight:bold;">06 27 72 15 40</a>.</p>' +
+      '<p style="margin-top:22px;font-size:15px;line-height:1.7;color:#202329;">À très bientôt,<br><strong>L’équipe Épure Auto</strong></p></td></tr>' +
+      '<tr><td style="padding:22px;background:#101317;text-align:center;color:#c4c7cb;font-size:12px;line-height:1.7;">Nettoyage intérieur automobile à domicile<br>Angoulême et alentours<br><a href="https://epure-auto.com" style="color:#fff;">epure-auto.com</a></td></tr></table></body></html>';
+    await enqueueEmail(client, { dedupeKey: 'booking:' + booking.id + ':confirmed-customer', bookingId: booking.id, recipient: booking.email, subject: 'Votre rendez-vous est confirmé ! | Épure Auto', htmlBody: emailHtml });
+    await client.query('UPDATE bookings SET confirmation_sent_at = NOW() WHERE id = $1', [booking.id]);
+    await client.query('COMMIT');
+  } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; }
+  finally { client.release(); }
+  void processEmailQueue().catch(e => console.error('[EMAIL CONFIRMATION QUEUE]', e.message));
+  const result = await pool.query('SELECT status FROM email_outbox WHERE dedupe_key = $1', ['booking:' + booking.id + ':confirmed-customer']);
+  res.json({ ok: true, emailStatus: result.rows[0] ? result.rows[0].status : 'pending' });
 }));
 
 app.post('/api/admin/bookings/:id/decline', adminGuard, asyncHandler(async (req, res) => {
