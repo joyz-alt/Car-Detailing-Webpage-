@@ -137,14 +137,14 @@ test('a valid customer request is stored and queues two notifications', async ()
   const payload = await response.json();
   assert.equal(response.status, 201, JSON.stringify(payload));
   assert.equal(payload.booking.service, 'Essentielle');
-  assert.equal(payload.booking.amount, 79);
+  assert.equal(payload.booking.amount, 80);
   assert.equal(payload.booking.status, 'pending');
   firstBookingId = payload.booking.id;
 
   const stored = await pool.query('SELECT id, status, amount_eur FROM bookings WHERE id = $1', [firstBookingId]);
   assert.equal(stored.rowCount, 1);
   assert.equal(stored.rows[0].status, 'pending');
-  assert.equal(Number(stored.rows[0].amount_eur), 79);
+  assert.equal(Number(stored.rows[0].amount_eur), 80);
 
   const outbox = await pool.query(
     'SELECT recipient, dedupe_key FROM email_outbox WHERE booking_id = $1 ORDER BY dedupe_key',
@@ -242,7 +242,7 @@ test('admin can create a manual booking outside the service radius with optional
   assert.equal(stored.rowCount, 1); assert.equal(stored.rows[0].first_name, 'Non renseigné');
   assert.equal(stored.rows[0].last_name, 'Non renseigné'); assert.equal(stored.rows[0].phone, 'Non renseigné');
   assert.equal(stored.rows[0].email, ''); assert.equal(stored.rows[0].address, 'Adresse hors zone');
-  assert.equal(Number(stored.rows[0].amount_eur), 79); assert.equal(stored.rows[0].status, 'pending');
+  assert.equal(Number(stored.rows[0].amount_eur), 80); assert.equal(stored.rows[0].status, 'pending');
 });
 
 test('manual payment requires customer agreement and records itemized receipt details', async () => {
@@ -258,11 +258,11 @@ test('manual payment requires customer agreement and records itemized receipt de
   }) });
   const payload = await response.json();
   assert.equal(response.status, 200, JSON.stringify(payload));
-  assert.equal(payload.totalAmount, 114);
+  assert.equal(payload.totalAmount, 115);
   assert.equal(payload.paymentMethod, 'cash');
   const stored = await pool.query('SELECT status, amount_eur, payment_method, payment_items, payment_agreed_at, paid_at FROM bookings WHERE id = $1', [firstBookingId]);
   assert.equal(stored.rows[0].status, 'confirmed');
-  assert.equal(Number(stored.rows[0].amount_eur), 114);
+  assert.equal(Number(stored.rows[0].amount_eur), 115);
   assert.equal(stored.rows[0].payment_method, 'cash');
   assert.equal(stored.rows[0].payment_items.length, 3);
   assert.ok(stored.rows[0].payment_agreed_at);
@@ -273,7 +273,7 @@ test('manual payment requires customer agreement and records itemized receipt de
   assert.equal(receipt.rows[0].recipient, 'client@example.test');
   assert.match(receipt.rows[0].subject, /reçu/i);
   assert.match(receipt.rows[0].html_body, /Poils d’animaux/);
-  assert.match(receipt.rows[0].html_body, /114 €/);
+  assert.match(receipt.rows[0].html_body, /115 €/);
 });
 
 test('admin can permanently delete a booking and unauthenticated deletion is rejected', async () => {
