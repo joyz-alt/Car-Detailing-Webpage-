@@ -137,14 +137,14 @@ test('a valid customer request is stored and queues two notifications', async ()
   const payload = await response.json();
   assert.equal(response.status, 201, JSON.stringify(payload));
   assert.equal(payload.booking.service, 'Essentielle');
-  assert.equal(payload.booking.amount, 80);
+  assert.equal(payload.booking.amount, 90);
   assert.equal(payload.booking.status, 'pending');
   firstBookingId = payload.booking.id;
 
   const stored = await pool.query('SELECT id, status, amount_eur FROM bookings WHERE id = $1', [firstBookingId]);
   assert.equal(stored.rowCount, 1);
   assert.equal(stored.rows[0].status, 'pending');
-  assert.equal(Number(stored.rows[0].amount_eur), 80);
+  assert.equal(Number(stored.rows[0].amount_eur), 90);
 
   const outbox = await pool.query(
     'SELECT recipient, dedupe_key FROM email_outbox WHERE booking_id = $1 ORDER BY dedupe_key',
@@ -242,7 +242,7 @@ test('admin can create a manual booking outside the service radius with optional
   assert.equal(stored.rowCount, 1); assert.equal(stored.rows[0].first_name, 'Non renseigné');
   assert.equal(stored.rows[0].last_name, 'Non renseigné'); assert.equal(stored.rows[0].phone, 'Non renseigné');
   assert.equal(stored.rows[0].email, ''); assert.equal(stored.rows[0].address, 'Adresse hors zone');
-  assert.equal(Number(stored.rows[0].amount_eur), 80); assert.equal(stored.rows[0].status, 'pending');
+  assert.equal(Number(stored.rows[0].amount_eur), 90); assert.equal(stored.rows[0].status, 'pending');
 });
 
 test('admin can confirm a booking and queue one customer confirmation email', async () => {
@@ -260,7 +260,7 @@ test('admin can confirm a booking and queue one customer confirmation email', as
   assert.equal(confirmation.rows[0].recipient, 'client@example.test');
   assert.match(confirmation.rows[0].subject, /rendez-vous est confirmé/i);
   assert.match(confirmation.rows[0].html_body, /RENDEZ-VOUS CONFIRMÉ/);
-  assert.match(confirmation.rows[0].html_body, /80 €/);
+  assert.match(confirmation.rows[0].html_body, /90 €/);
   const duplicate = await fetch(endpoint, { method: 'POST', headers });
   assert.equal(duplicate.status, 409);
 });
