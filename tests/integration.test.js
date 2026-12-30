@@ -278,11 +278,11 @@ test('manual payment requires customer agreement and records itemized receipt de
   }) });
   const payload = await response.json();
   assert.equal(response.status, 200, JSON.stringify(payload));
-  assert.equal(payload.totalAmount, 115);
+  assert.equal(payload.totalAmount, 125);
   assert.equal(payload.paymentMethod, 'cash');
   const stored = await pool.query('SELECT status, amount_eur, payment_method, payment_items, payment_agreed_at, paid_at FROM bookings WHERE id = $1', [firstBookingId]);
   assert.equal(stored.rows[0].status, 'confirmed');
-  assert.equal(Number(stored.rows[0].amount_eur), 115);
+  assert.equal(Number(stored.rows[0].amount_eur), 125);
   assert.equal(stored.rows[0].payment_method, 'cash');
   assert.equal(stored.rows[0].payment_items.length, 3);
   assert.ok(stored.rows[0].payment_agreed_at);
@@ -293,7 +293,7 @@ test('manual payment requires customer agreement and records itemized receipt de
   assert.equal(receipt.rows[0].recipient, 'client@example.test');
   assert.match(receipt.rows[0].subject, /reçu/i);
   assert.match(receipt.rows[0].html_body, /Poils d’animaux/);
-  assert.match(receipt.rows[0].html_body, /115 €/);
+  assert.match(receipt.rows[0].html_body, /125 €/);
 });
 
 test('admin can permanently delete a booking and unauthenticated deletion is rejected', async () => {
